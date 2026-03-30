@@ -17,12 +17,38 @@ struct WordListView: View {
                     )
                 } else {
                     List {
-                        ForEach(words) { word in
-                            NavigationLink(value: word) {
-                                WordRow(word: word, quizMode: quizMode)
+                        // Flashcard shortcut section
+                        Section {
+                            NavigationLink {
+                                FlashCardPickerView()
+                            } label: {
+                                HStack(spacing: 12) {
+                                    Image(systemName: "rectangle.on.rectangle.angled")
+                                        .font(.title2)
+                                        .foregroundStyle(.blue)
+                                        .frame(width: 36)
+
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text("Flashcards")
+                                            .font(.headline)
+                                        Text("\(words.count) words available")
+                                            .font(.caption)
+                                            .foregroundStyle(.secondary)
+                                    }
+                                }
+                                .padding(.vertical, 4)
                             }
                         }
-                        .onDelete(perform: deleteWords)
+
+                        // Word list section
+                        Section("Saved Words") {
+                            ForEach(words) { word in
+                                NavigationLink(value: word) {
+                                    WordRow(word: word, quizMode: quizMode)
+                                }
+                            }
+                            .onDelete(perform: deleteWords)
+                        }
                     }
                 }
             }

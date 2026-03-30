@@ -4,6 +4,8 @@ import SwiftData
 struct ArticleListView: View {
     @Query(sort: \SavedArticle.dateAdded, order: .reverse) private var articles: [SavedArticle]
     @Environment(\.modelContext) private var modelContext
+    @State private var selection: Set<PersistentIdentifier> = []
+    @State private var isSelecting = false
 
     var body: some View {
         NavigationStack {
@@ -15,14 +17,16 @@ struct ArticleListView: View {
                         description: Text("Translated texts will automatically appear here.")
                     )
                 } else {
-                    List {
+                    List(selection: $selection) {
                         ForEach(articles) { article in
                             NavigationLink(value: article) {
                                 ArticleRow(article: article)
                             }
+                            .tag(article.persistentModelID)
                         }
-                        .onDelete(perform: deleteArticles)
+                        .onDelete(perform: isSelecting ? nil : deleteArticles)
                     }
+                    .environment(\.editMode, .constant(isSelecting ? .active : .inactive))
                 }
             }
             .navigationTitle("Articles")
@@ -32,7 +36,36 @@ struct ArticleListView: View {
             .toolbar {
                 if !articles.isEmpty {
                     ToolbarItem(placement: .topBarLeading) {
-                        EditButton()
+                        Button(isSelecting ? "Done" : "Select") {
+                            if isSelecting {
+                                selection.removeAll()
+                            }
+                            isSelecting.toggle()
+                        }
+                    }
+
+                    if isSelecting {
+                        ToolbarItem(placement: .topBarTrailing) {
+                            Button("Select All") {
+                                if selection.count == articles.count {
+                                    selection.removeAll()
+                                } else {
+                                    selection = Set(articles.map(\.persistentModelID))
+                                }
+                            }
+                        }
+
+                        ToolbarItem(placement: .bottomBar) {
+                            Button(role: .destructive) {
+                                deleteSelected()
+                            } label: {
+                                HStack {
+                                    Image(systemName: "trash")
+                                    Text("Delete \(selection.count) article\(selection.count == 1 ? "" : "s")")
+                                }
+                            }
+                            .disabled(selection.isEmpty)
+                        }
                     }
                 }
             }
@@ -43,6 +76,15 @@ struct ArticleListView: View {
         for index in offsets {
             modelContext.delete(articles[index])
         }
+    }
+
+    private func deleteSelected() {
+        for article in articles where selection.contains(article.persistentModelID) {
+            modelContext.delete(article)
+        }
+        try? modelContext.save()
+        selection.removeAll()
+        isSelecting = false
     }
 }
 
