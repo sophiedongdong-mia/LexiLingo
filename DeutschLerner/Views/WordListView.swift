@@ -1,10 +1,13 @@
 import SwiftUI
 import SwiftData
+import Translation
 
 struct WordListView: View {
     @Query(sort: \SavedWord.dateAdded, order: .reverse) private var words: [SavedWord]
     @Environment(\.modelContext) private var modelContext
     @State private var quizMode = false
+    @State private var articleLookupConfig: TranslationSession.Configuration?
+    @State private var wordsNeedingArticles: [SavedWord] = []
 
     var body: some View {
         NavigationStack {
@@ -17,7 +20,6 @@ struct WordListView: View {
                     )
                 } else {
                     List {
-                        // Flashcard shortcut section
                         Section {
                             NavigationLink {
                                 FlashCardPickerView()
@@ -40,7 +42,6 @@ struct WordListView: View {
                             }
                         }
 
-                        // Word list section
                         Section("Saved Words") {
                             ForEach(words) { word in
                                 NavigationLink(value: word) {
@@ -69,12 +70,70 @@ struct WordListView: View {
                         .opacity(words.isEmpty ? 0 : 1)
                 }
             }
+            .onAppear {
+                lookUpMissingArticles()
+            }
+            .translationTask(articleLookupConfig) { session in
+                await fetchArticles(session: session)
+            }
         }
     }
 
     private func deleteWords(at offsets: IndexSet) {
         for index in offsets {
             modelContext.delete(words[index])
+        }
+    }
+
+    /// Find German nouns that don't have an article yet and trigger lookup
+    private func lookUpMissingArticles() {
+        wordsNeedingArticles = words.filter {
+            $0.sourceLanguage == "de" && $0.isNoun && $0.article == nil
+        }
+        guard !wordsNeedingArticles.isEmpty else { return }
+
+        // Trigger a reverse translation (EN → DE) to get articles
+        articleLookupConfig = .init(
+            source: Locale.Language(identifier: "en"),
+            target: Locale.Language(identifier: "de")
+        )
+    }
+
+    /// Translate "the [english word]" from EN→DE to extract the German article
+    private func fetchArticles(session: TranslationSession) async {
+        let batch = wordsNeedingArticles
+        guard !batch.isEmpty else { return }
+
+        do {
+            let requests = batch.enumerated().map { index, word in
+                // Translate "the [english]" → should give "der/die/das [German]"
+                TranslationSession.Request(
+                    sourceText: "the \(word.translatedWord)",
+                    clientIdentifier: "\(index)"
+                )
+            }
+
+            let responses = try await session.translations(from: requests)
+            for response in responses {
+                guard let idStr = response.clientIdentifier,
+                      let index = Int(idStr),
+                      index < batch.count else { continue }
+
+                let word = batch[index]
+                let translated = response.targetText.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
+
+                // Extract the article from the response
+                let germanArticles = ["der", "die", "das"]
+                for art in germanArticles {
+                    if translated.hasPrefix(art + " ") {
+                        word.article = art
+                        break
+                    }
+                }
+            }
+            try? modelContext.save()
+        } catch {
+            print("[LinguaLens] Article lookup failed: \(error)")
         }
     }
 }
@@ -90,8 +149,17 @@ private struct WordRow: View {
                 if let lang = word.sourceLang {
                     Text(lang.flag)
                 }
-                Text(word.sourceWord)
+
+                Text(word.displayForm)
                     .font(.headline)
+            }
+
+            // Show form label (noun/verb info)
+            if let label = word.formLabel {
+                Text(label)
+                    .font(.caption2)
+                    .foregroundStyle(.blue)
+                    .italic()
             }
 
             if quizMode && !revealed {

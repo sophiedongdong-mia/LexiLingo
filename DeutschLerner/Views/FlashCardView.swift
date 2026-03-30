@@ -162,9 +162,16 @@ struct FlashCardSessionView: View {
                         .font(.system(size: 40))
                 }
 
-                Text(word.sourceWord)
+                Text(word.displayForm)
                     .font(.system(size: 32, weight: .bold))
                     .multilineTextAlignment(.center)
+
+                if let label = word.formLabel {
+                    Text(label)
+                        .font(.caption)
+                        .foregroundStyle(.blue)
+                        .italic()
+                }
 
                 if isFlipped {
                     Divider()
