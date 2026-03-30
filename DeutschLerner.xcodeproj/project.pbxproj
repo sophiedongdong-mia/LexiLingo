@@ -28,6 +28,9 @@
 		AA000019 /* ArticleDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB000019 /* ArticleDetailView.swift */; };
 		AA000020 /* FlashCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB000020 /* FlashCardView.swift */; };
 		AA000021 /* WordFormHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB000021 /* WordFormHelper.swift */; };
+		AA000022 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB000022 /* Theme.swift */; };
+		AA000023 /* NotificationManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB000023 /* NotificationManager.swift */; };
+		AA000024 /* StarRatingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB000024 /* StarRatingView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -52,6 +55,9 @@
 		AB000019 /* ArticleDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArticleDetailView.swift; sourceTree = "<group>"; };
 		AB000020 /* FlashCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlashCardView.swift; sourceTree = "<group>"; };
 		AB000021 /* WordFormHelper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WordFormHelper.swift; sourceTree = "<group>"; };
+		AB000022 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		AB000023 /* NotificationManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationManager.swift; sourceTree = "<group>"; };
+		AB000024 /* StarRatingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StarRatingView.swift; sourceTree = "<group>"; };
 		AC000001 /* DeutschLerner.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = DeutschLerner.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -121,6 +127,8 @@
 				AB000018 /* ArticleListView.swift */,
 				AB000019 /* ArticleDetailView.swift */,
 			AB000020 /* FlashCardView.swift */,
+			AB000022 /* Theme.swift */,
+			AB000024 /* StarRatingView.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -138,6 +146,7 @@
 			children = (
 				AB000004 /* SentenceSplitter.swift */,
 			AB000021 /* WordFormHelper.swift */,
+			AB000023 /* NotificationManager.swift */,
 			);
 			path = Utilities;
 			sourceTree = "<group>";
@@ -231,6 +240,9 @@
 				AA000019 /* ArticleDetailView.swift in Sources */,
 				AA000020 /* FlashCardView.swift in Sources */,
 				AA000021 /* WordFormHelper.swift in Sources */,
+				AA000022 /* Theme.swift in Sources */,
+				AA000023 /* NotificationManager.swift in Sources */,
+				AA000024 /* StarRatingView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -377,7 +389,8 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.1.0;
+				MARKETING_VERSION = 1.1.1;
+				INFOPLIST_KEY_CFBundleDisplayName = LexiLingo;
 				PRODUCT_BUNDLE_IDENTIFIER = com.jundong.lingualens;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -403,7 +416,8 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.1.0;
+				MARKETING_VERSION = 1.1.1;
+				INFOPLIST_KEY_CFBundleDisplayName = LexiLingo;
 				PRODUCT_BUNDLE_IDENTIFIER = com.jundong.lingualens;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;

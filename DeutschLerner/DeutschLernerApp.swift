@@ -2,39 +2,68 @@ import SwiftUI
 import SwiftData
 
 @main
-struct DeutschLernerApp: App {
+struct LexiLingoApp: App {
     @State private var languageSettings = LanguageSettings()
     let modelContainer: ModelContainer
 
     init() {
         let schema = Schema([SavedWord.self, SavedArticle.self])
+        let config = ModelConfiguration(isStoredInMemoryOnly: false)
 
         do {
-            modelContainer = try ModelContainer(for: schema)
+            modelContainer = try ModelContainer(for: schema, configurations: [config])
         } catch {
-            print("ModelContainer failed: \(error). Deleting old store...")
+            print("ModelContainer failed: \(error)")
 
-            // Find and delete ALL SwiftData stores in Application Support
+            // Only delete store on first install or unrecoverable corruption
+            // Check if this is likely a fresh install (no existing data to lose)
             let fileManager = FileManager.default
+            var hasExistingStore = false
             if let appSupport = fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first {
-                let candidates = [
-                    appSupport.appendingPathComponent("default.store"),
-                    appSupport.appendingPathComponent("LinguaLens.store"),
-                ]
-                for base in candidates {
-                    for suffix in ["", "-shm", "-wal"] {
-                        let fileURL = URL(fileURLWithPath: base.path() + suffix)
-                        try? fileManager.removeItem(at: fileURL)
+                if let contents = try? fileManager.contentsOfDirectory(at: appSupport, includingPropertiesForKeys: nil) {
+                    for fileURL in contents {
+                        if fileURL.lastPathComponent.hasSuffix(".store") {
+                            let attributes = try? fileManager.attributesOfItem(atPath: fileURL.path())
+                            let fileSize = attributes?[.size] as? Int ?? 0
+                            // If store exists and has data (>4KB), this is NOT a fresh install
+                            if fileSize > 4096 {
+                                hasExistingStore = true
+                            }
+                        }
+                    }
+
+                    if !hasExistingStore {
+                        // Safe to delete — no meaningful user data
+                        for fileURL in contents where fileURL.lastPathComponent.contains(".store") {
+                            try? fileManager.removeItem(at: fileURL)
+                        }
                     }
                 }
             }
 
             do {
-                modelContainer = try ModelContainer(for: schema)
+                modelContainer = try ModelContainer(for: schema, configurations: [config])
             } catch {
-                fatalError("Could not create ModelContainer after reset: \(error)")
+                if hasExistingStore {
+                    // Last resort: delete and recreate, but log prominently
+                    print("WARNING: Deleting existing store due to unrecoverable migration failure")
+                    if let appSupport = fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first {
+                        if let contents = try? fileManager.contentsOfDirectory(at: appSupport, includingPropertiesForKeys: nil) {
+                            for fileURL in contents where fileURL.lastPathComponent.contains(".store") {
+                                try? fileManager.removeItem(at: fileURL)
+                            }
+                        }
+                    }
+                }
+                do {
+                    modelContainer = try ModelContainer(for: schema, configurations: [config])
+                } catch {
+                    fatalError("Could not create ModelContainer: \(error)")
+                }
             }
         }
+
+        Self.applyUIKitAppearance()
     }
 
     var body: some Scene {
@@ -53,8 +82,53 @@ struct DeutschLernerApp: App {
                         Label("Words", systemImage: "list.star")
                     }
             }
+            .tint(Theme.accent)
             .environment(languageSettings)
+            .preferredColorScheme(languageSettings.selectedTheme.colorScheme)
+            .task {
+                // Re-sync scheduled notifications on launch
+                if languageSettings.remindersEnabled {
+                    NotificationManager.shared.scheduleReminders(
+                        enabled: true,
+                        time: languageSettings.reminderTime,
+                        frequency: languageSettings.reminderFrequency
+                    )
+                }
+            }
+            .onChange(of: languageSettings.selectedTheme) {
+                Self.applyUIKitAppearance()
+                // Force UIKit to pick up new appearances
+                for scene in UIApplication.shared.connectedScenes {
+                    if let windowScene = scene as? UIWindowScene {
+                        for window in windowScene.windows {
+                            let root = window.rootViewController
+                            window.rootViewController = nil
+                            window.rootViewController = root
+                        }
+                    }
+                }
+            }
         }
         .modelContainer(modelContainer)
+    }
+
+    static func applyUIKitAppearance() {
+        let navAppearance = UINavigationBarAppearance()
+        navAppearance.configureWithOpaqueBackground()
+        navAppearance.backgroundColor = UIColor(Theme.bg)
+        navAppearance.titleTextAttributes = [.foregroundColor: UIColor(Theme.textPrimary)]
+        navAppearance.largeTitleTextAttributes = [.foregroundColor: UIColor(Theme.textPrimary)]
+        UINavigationBar.appearance().standardAppearance = navAppearance
+        UINavigationBar.appearance().scrollEdgeAppearance = navAppearance
+        UINavigationBar.appearance().compactAppearance = navAppearance
+
+        let tabAppearance = UITabBarAppearance()
+        tabAppearance.configureWithOpaqueBackground()
+        tabAppearance.backgroundColor = UIColor(Theme.bg)
+        UITabBar.appearance().standardAppearance = tabAppearance
+        UITabBar.appearance().scrollEdgeAppearance = tabAppearance
+
+        UITableView.appearance().backgroundColor = UIColor(Theme.bg)
+        UITableViewCell.appearance().backgroundColor = UIColor(Theme.bgSecondary)
     }
 }

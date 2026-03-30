@@ -9,11 +9,15 @@ struct FlowLayout: Layout {
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let maxWidth = bounds.width
         let result = arrange(proposal: proposal, subviews: subviews)
         for (index, position) in result.positions.enumerated() {
+            let size = subviews[index].sizeThatFits(.unspecified)
+            // Constrain individual items to not exceed the available width
+            let itemWidth = min(size.width, maxWidth)
             subviews[index].place(
                 at: CGPoint(x: bounds.minX + position.x, y: bounds.minY + position.y),
-                proposal: .unspecified
+                proposal: ProposedViewSize(width: itemWidth, height: size.height)
             )
         }
     }
@@ -36,7 +40,7 @@ struct FlowLayout: Layout {
             positions.append(CGPoint(x: currentX, y: currentY))
             lineHeight = max(lineHeight, size.height)
             currentX += size.width + spacing
-            totalSize.width = max(totalSize.width, currentX - spacing)
+            totalSize.width = max(totalSize.width, min(currentX - spacing, maxWidth))
             totalSize.height = max(totalSize.height, currentY + lineHeight)
         }
 

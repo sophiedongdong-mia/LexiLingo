@@ -4,13 +4,13 @@ import SwiftUI
 enum SupportedLanguage: String, CaseIterable, Identifiable, Codable {
     case german = "de"
     case english = "en"
+    case chinese = "zh"
     case french = "fr"
     case spanish = "es"
-    case italian = "it"
-    case portuguese = "pt"
-    case chinese = "zh"
     case japanese = "ja"
     case korean = "ko"
+    case italian = "it"
+    case portuguese = "pt"
     case russian = "ru"
     case arabic = "ar"
     case dutch = "nl"
@@ -67,16 +67,22 @@ enum DictionarySource: String, CaseIterable, Identifiable {
     case wordReference = "WordReference"
     case wiktionary = "Wiktionary"
     case pons = "PONS"
+    case reverso = "Reverso"
+    case babla = "Bab.la"
+    case linguee = "Linguee"
 
     var id: String { rawValue }
 
     var description: String {
         switch self {
-        case .dictCC: "Best for German language pairs"
+        case .dictCC: "Best for German-English pairs"
         case .leo: "German pairs with grammar info and forums"
         case .wordReference: "Best for Romance languages (FR/ES/IT/PT) with English"
         case .wiktionary: "Works for all languages, community-driven"
-        case .pons: "Excellent for European languages"
+        case .pons: "Excellent for European languages including Chinese"
+        case .reverso: "Contextual translations with example sentences"
+        case .babla: "Community dictionary with phrases and conjugations"
+        case .linguee: "Parallel corpus search, great for context"
         }
     }
 
@@ -98,10 +104,22 @@ enum DictionarySource: String, CaseIterable, Identifiable {
         case .pons:
             let langPair = ponsPair(from: source, to: target)
             return URL(string: "https://en.pons.com/translate/\(langPair)/\(encoded)")
+        case .reverso:
+            let langPair = reversoLanguagePair(from: source, to: target)
+            return URL(string: "https://context.reverso.net/translation/\(langPair)/\(encoded)")
+        case .babla:
+            let langPair = bablaLanguagePair(from: source, to: target)
+            return URL(string: "https://en.bab.la/dictionary/\(langPair)/\(encoded)")
+        case .linguee:
+            let langPair = lingueeLanguagePair(from: source, to: target)
+            if let pair = langPair {
+                return URL(string: "https://www.linguee.com/\(pair)/search?query=\(encoded)")
+            }
+            // Fallback to DeepL-powered Linguee
+            return URL(string: "https://www.linguee.com/german-english/search?query=\(encoded)")
         }
     }
 
-    /// Whether this dictionary supports the given language pair
     func supports(from source: SupportedLanguage, to target: SupportedLanguage) -> Bool {
         switch self {
         case .dictCC:
@@ -109,26 +127,48 @@ enum DictionarySource: String, CaseIterable, Identifiable {
             return pair.contains(.german) || pair.contains(.english)
         case .leo:
             let pair = Set([source, target])
-            return pair.contains(.german) || (pair.contains(.english) && (pair.contains(.french) || pair.contains(.spanish)))
+            let leoTargets: Set<SupportedLanguage> = [.english, .french, .spanish, .italian, .portuguese, .russian, .polish, .chinese]
+            return pair.contains(.german) && !pair.intersection(leoTargets).isEmpty
         case .wordReference:
             let pair = Set([source, target])
             return pair.contains(.english) && (pair.contains(.french) || pair.contains(.spanish) || pair.contains(.italian) || pair.contains(.portuguese) || pair.contains(.german) || pair.contains(.arabic) || pair.contains(.japanese) || pair.contains(.korean) || pair.contains(.chinese) || pair.contains(.polish) || pair.contains(.turkish) || pair.contains(.russian))
         case .wiktionary:
-            return true // Universal
+            return true
         case .pons:
             let supported: Set<SupportedLanguage> = [.german, .english, .french, .spanish, .italian, .portuguese, .polish, .russian, .turkish, .chinese, .arabic, .dutch, .swedish]
+            return supported.contains(source) && supported.contains(target)
+        case .reverso:
+            let supported: Set<SupportedLanguage> = [.german, .english, .french, .spanish, .italian, .portuguese, .russian, .chinese, .arabic, .japanese, .korean, .dutch, .polish, .turkish, .swedish]
+            return supported.contains(source) && supported.contains(target)
+        case .babla:
+            let supported: Set<SupportedLanguage> = [.german, .english, .french, .spanish, .italian, .portuguese, .russian, .chinese, .arabic, .japanese, .korean, .dutch, .polish, .turkish, .swedish]
+            return supported.contains(source) && supported.contains(target)
+        case .linguee:
+            let supported: Set<SupportedLanguage> = [.german, .english, .french, .spanish, .italian, .portuguese, .russian, .chinese, .japanese, .dutch, .polish, .swedish]
             return supported.contains(source) && supported.contains(target)
         }
     }
 
-    /// Suggest the best dictionary for a language pair
     static func recommended(from source: SupportedLanguage, to target: SupportedLanguage) -> DictionarySource {
         let pair = Set([source, target])
 
-        // German pairs → dict.cc is the gold standard
-        if pair.contains(.german) && pair.contains(.english) {
+        // German-English → dict.cc is the gold standard
+        if pair == Set([SupportedLanguage.german, .english]) {
             return .dictCC
         }
+
+        // German-Chinese → Reverso has the best contextual DE-ZH support
+        if pair == Set([SupportedLanguage.german, .chinese]) {
+            return .reverso
+        }
+
+        // German with Asian languages → Reverso or Bab.la
+        let asian: Set<SupportedLanguage> = [.chinese, .japanese, .korean]
+        if pair.contains(.german) && !pair.intersection(asian).isEmpty {
+            return .reverso
+        }
+
+        // German with European languages → LEO
         if pair.contains(.german) {
             return .leo
         }
@@ -139,14 +179,19 @@ enum DictionarySource: String, CaseIterable, Identifiable {
             return .wordReference
         }
 
+        // Asian languages with English → Reverso
+        if pair.contains(.english) && !pair.intersection(asian).isEmpty {
+            return .reverso
+        }
+
         // European languages → PONS
         let european: Set<SupportedLanguage> = [.english, .french, .spanish, .italian, .portuguese, .polish, .russian, .turkish, .dutch, .swedish]
         if european.contains(source) && european.contains(target) {
             return .pons
         }
 
-        // Everything else → Wiktionary
-        return .wiktionary
+        // Everything else → Reverso (widest language support)
+        return .reverso
     }
 
     private func dictCCLanguagePair(from source: SupportedLanguage, to target: SupportedLanguage) -> String {
@@ -178,15 +223,13 @@ enum DictionarySource: String, CaseIterable, Identifiable {
         if pair == Set(["de", "pt"]) { return "german-portuguese" }
         if pair == Set(["de", "ru"]) { return "german-russian" }
         if pair == Set(["de", "pl"]) { return "german-polish" }
-        if pair == Set(["de", "zh"]) { return "german-chinese" }
+        if pair == Set(["de", "zh"]) { return "chinesisch-deutsch" }
         if pair == Set(["en", "fr"]) { return "english-french" }
         if pair == Set(["en", "es"]) { return "english-spanish" }
         return "german-english"
     }
 
     private func wordReferencePair(from source: SupportedLanguage, to target: SupportedLanguage) -> String {
-        // WordReference uses two-letter codes like "enfr", "esen", etc.
-        // The first language is the one you're looking up FROM
         return "\(source.rawValue)\(target.rawValue)"
     }
 
@@ -200,6 +243,72 @@ enum DictionarySource: String, CaseIterable, Identifiable {
         let tgt = names[target.rawValue] ?? "english"
         return "\(src)-\(tgt)"
     }
+
+    private func reversoLanguagePair(from source: SupportedLanguage, to target: SupportedLanguage) -> String {
+        let names: [String: String] = [
+            "de": "german", "en": "english", "fr": "french", "es": "spanish",
+            "it": "italian", "pt": "portuguese", "pl": "polish", "ru": "russian",
+            "tr": "turkish", "zh": "chinese", "ar": "arabic", "nl": "dutch",
+            "ja": "japanese", "ko": "korean", "sv": "swedish"
+        ]
+        let src = names[source.rawValue] ?? "german"
+        let tgt = names[target.rawValue] ?? "english"
+        return "\(src)-\(tgt)"
+    }
+
+    private func bablaLanguagePair(from source: SupportedLanguage, to target: SupportedLanguage) -> String {
+        let names: [String: String] = [
+            "de": "german", "en": "english", "fr": "french", "es": "spanish",
+            "it": "italian", "pt": "portuguese", "pl": "polish", "ru": "russian",
+            "tr": "turkish", "zh": "chinese", "ar": "arabic", "nl": "dutch",
+            "ja": "japanese", "ko": "korean", "sv": "swedish"
+        ]
+        let src = names[source.rawValue] ?? "german"
+        let tgt = names[target.rawValue] ?? "english"
+        return "\(src)-\(tgt)"
+    }
+
+    private func lingueeLanguagePair(from source: SupportedLanguage, to target: SupportedLanguage) -> String? {
+        let names: [String: String] = [
+            "de": "german", "en": "english", "fr": "french", "es": "spanish",
+            "it": "italian", "pt": "portuguese", "pl": "polish", "ru": "russian",
+            "zh": "chinese", "ja": "japanese", "nl": "dutch", "sv": "swedish"
+        ]
+        guard let src = names[source.rawValue], let tgt = names[target.rawValue] else { return nil }
+        return "\(src)-\(tgt)"
+    }
+}
+
+enum ReminderFrequency: String, CaseIterable, Identifiable {
+    case everyDay = "Every Day"
+    case every2Days = "Every 2 Days"
+    case every3Days = "Every 3 Days"
+    case weekly = "Weekly"
+
+    var id: String { rawValue }
+
+    var dayInterval: Int {
+        switch self {
+        case .everyDay: 1
+        case .every2Days: 2
+        case .every3Days: 3
+        case .weekly: 7
+        }
+    }
+}
+
+enum AppTheme: String, CaseIterable, Identifiable {
+    case purple = "Purple"
+    case ivory = "Ivory"
+
+    var id: String { rawValue }
+
+    var colorScheme: ColorScheme {
+        switch self {
+        case .purple: .dark
+        case .ivory: .light
+        }
+    }
 }
 
 @Observable
@@ -211,6 +320,21 @@ final class LanguageSettings {
         didSet { save() }
     }
     var preferredDictionary: DictionarySource {
+        didSet { save() }
+    }
+    var selectedTheme: AppTheme {
+        didSet {
+            Theme.current = selectedTheme
+            save()
+        }
+    }
+    var remindersEnabled: Bool {
+        didSet { save() }
+    }
+    var reminderTime: Date {
+        didSet { save() }
+    }
+    var reminderFrequency: ReminderFrequency {
         didSet { save() }
     }
 
@@ -234,6 +358,30 @@ final class LanguageSettings {
         } else {
             preferredDictionary = .dictCC
         }
+        if let thm = defaults.string(forKey: "selectedTheme") {
+            // Migrate old "Obsidian" theme name to "Purple"
+            let mapped = (thm == "Obsidian") ? "Purple" : thm
+            selectedTheme = AppTheme(rawValue: mapped) ?? .purple
+        } else {
+            selectedTheme = .purple
+        }
+        remindersEnabled = defaults.bool(forKey: "remindersEnabled")
+        if let savedTime = defaults.object(forKey: "reminderTime") as? Date {
+            reminderTime = savedTime
+        } else {
+            // Default to 9:00 AM
+            var components = Calendar.current.dateComponents([.year, .month, .day], from: .now)
+            components.hour = 9
+            components.minute = 0
+            reminderTime = Calendar.current.date(from: components) ?? .now
+        }
+        if let freq = defaults.string(forKey: "reminderFrequency"),
+           let f = ReminderFrequency(rawValue: freq) {
+            reminderFrequency = f
+        } else {
+            reminderFrequency = .everyDay
+        }
+        Theme.current = selectedTheme
     }
 
     private func save() {
@@ -241,6 +389,10 @@ final class LanguageSettings {
         defaults.set(sourceLanguage.rawValue, forKey: "sourceLanguage")
         defaults.set(targetLanguage.rawValue, forKey: "targetLanguage")
         defaults.set(preferredDictionary.rawValue, forKey: "preferredDictionary")
+        defaults.set(selectedTheme.rawValue, forKey: "selectedTheme")
+        defaults.set(remindersEnabled, forKey: "remindersEnabled")
+        defaults.set(reminderTime, forKey: "reminderTime")
+        defaults.set(reminderFrequency.rawValue, forKey: "reminderFrequency")
     }
 
     var sourceLocale: Locale.Language {

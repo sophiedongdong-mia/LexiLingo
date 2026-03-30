@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1024" y2="1024" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2E1065"/>
+      <stop offset="100%" stop-color="#0F0A1A"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1024" height="1024" rx="224" fill="url(#bg)"/>
+
+  <!-- Soft glow -->
+  <circle cx="500" cy="480" r="340" fill="#7C3AED" opacity="0.07"/>
+
+  <!-- Magnifier glass -->
+  <circle cx="750" cy="250" r="130" fill="#8B5CF6" fill-opacity="0.12"/>
+  <circle cx="750" cy="250" r="130" fill="none" stroke="#A78BFA" stroke-width="24"/>
+  <!-- Glass highlight -->
+  <circle cx="715" cy="210" r="40" fill="#DDD6FE" fill-opacity="0.12"/>
+  <!-- Handle -->
+  <line x1="843" y1="348" x2="935" y2="445" stroke="#8B5CF6" stroke-width="28" stroke-linecap="round"/>
+
+  <!-- "Lexi" - line 1, white -->
+  <!-- L -->
+  <path d="M130,310 L130,490 L270,490 L270,455 L170,455 L170,310 Z" fill="#F5F3FF"/>
+  <!-- e -->
+  <path d="M290,395 C290,360 320,335 360,335 C400,335 425,360 425,395 L425,410 L330,410 C332,435 348,450 370,450 C390,450 405,440 412,425 L425,445 C415,465 393,480 362,480 C318,480 290,450 290,420 Z M330,388 L390,388 C388,370 377,358 360,358 C343,358 332,370 330,388 Z" fill="#F5F3FF"/>
+  <!-- x -->
+  <path d="M440,340 L480,340 L510,385 L540,340 L580,340 L535,405 L585,475 L545,475 L510,425 L475,475 L435,475 L485,405 Z" fill="#F5F3FF"/>
+  <!-- i -->
+  <circle cx="615" cy="315" r="22" fill="#C084FC"/>
+  <path d="M598,340 L632,340 L632,475 L598,475 Z" fill="#F5F3FF"/>
+
+  <!-- Separator line -->
+  <rect x="130" y="520" width="530" height="4" rx="2" fill="#7C3AED" opacity="0.35"/>
+
+  <!-- "Lingo" - line 2, lighter purple -->
+  <!-- L -->
+  <path d="M130,570 L130,750 L270,750 L270,715 L170,715 L170,570 Z" fill="#C4B5FD"/>
+  <!-- i -->
+  <circle cx="305" cy="575" r="22" fill="#A78BFA"/>
+  <path d="M288,600 L322,600 L322,735 L288,735 Z" fill="#C4B5FD"/>
+  <!-- n -->
+  <path d="M355,600 L389,600 L389,620 C402,605 420,595 445,595 C480,595 500,618 500,655 L500,735 L466,735 L466,660 C466,638 454,625 435,625 C415,625 400,640 389,655 L389,735 L355,735 Z" fill="#C4B5FD"/>
+  <!-- g: clean filled shape -->
+  <!-- g outer bowl -->
+  <path d="M530,660 C530,618 560,590 600,590 C640,590 670,618 670,660 C670,702 640,730 600,730 C580,730 564,722 554,710 L554,660 C554,632 574,615 600,615 C626,615 646,632 646,660 C646,688 626,705 600,705 C582,705 568,696 562,682 L538,682 C546,710 570,730 600,730" fill="none"/>
+  <!-- g left half bowl -->
+  <path d="M535,660 C535,622 563,595 600,595 C637,595 665,622 665,660 C665,698 637,725 600,725 C575,725 555,712 545,693 L545,660 Z" fill="#C4B5FD"/>
+  <!-- g inner cutout -->
+  <path d="M568,660 C568,640 582,625 600,625 C618,625 632,640 632,660 C632,680 618,695 600,695 C582,695 568,680 568,660 Z" fill="#7C3AED"/>
+  <!-- g right stem going down -->
+  <rect x="632" y="600" width="33" height="175" rx="2" fill="#C4B5FD"/>
+  <!-- g bottom hook -->
+  <path d="M665,750 C665,778 645,795 615,795 L565,795 L565,765 L612,765 C630,765 632,757 632,748 L632,748 L665,748 Z" fill="#C4B5FD"/>
+
+  <!-- o: clean filled donut -->
+  <path d="M700,660 C700,622 728,595 765,595 C802,595 830,622 830,660 C830,698 802,725 765,725 C728,725 700,698 700,660 Z" fill="#C4B5FD"/>
+  <path d="M733,660 C733,640 747,625 765,625 C783,625 797,640 797,660 C797,680 783,695 765,695 C747,695 733,680 733,660 Z" fill="#7C3AED"/>
+
+  <!-- Bottom dots -->
+  <circle cx="412" cy="840" r="6" fill="#7C3AED" opacity="0.4"/>
+  <circle cx="442" cy="840" r="6" fill="#8B5CF6" opacity="0.55"/>
+  <circle cx="472" cy="840" r="6" fill="#A78BFA" opacity="0.7"/>
+  <circle cx="502" cy="840" r="6" fill="#8B5CF6" opacity="0.55"/>
+  <circle cx="532" cy="840" r="6" fill="#7C3AED" opacity="0.4"/>
+</svg>

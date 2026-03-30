@@ -22,26 +22,28 @@ struct WordPopoverView: View {
                 Spacer()
                 Button { onDismiss() } label: {
                     Image(systemName: "xmark.circle.fill")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.textSecondary)
                         .font(.title3)
                 }
             }
 
             Text(sourceWord)
                 .font(.title2.bold())
+                .foregroundStyle(Theme.textPrimary)
 
             if isTranslating {
                 ProgressView("Translating...")
+                    .tint(Theme.accent)
             } else if !translatedWord.isEmpty {
                 Text(translatedWord)
                     .font(.title3)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.textSecondary)
             }
 
             if !isTranslating {
                 if alreadySaved || isWordAlreadySaved() {
                     Label("Saved", systemImage: "checkmark.circle.fill")
-                        .foregroundStyle(.green)
+                        .foregroundStyle(Theme.success)
                 } else {
                     Button {
                         saveWord()
@@ -50,11 +52,13 @@ struct WordPopoverView: View {
                             .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.borderedProminent)
+                    .tint(Theme.accent)
                 }
             }
         }
         .padding()
         .frame(maxWidth: .infinity)
+        .background(Theme.bgCard)
         .onAppear {
             translationConfig = .init(
                 source: settings.sourceLocale,

@@ -28,84 +28,193 @@ enum FlashCardPeriod: String, CaseIterable, Identifiable {
     }
 }
 
-struct FlashCardPickerView: View {
-    @Query(sort: \SavedWord.dateAdded, order: .reverse) private var allWords: [SavedWord]
-    @State private var selectedPeriod: FlashCardPeriod = .lastWeek
-    @State private var startSession = false
+enum StarFilter: Identifiable, Hashable {
+    case all
+    case unrated
+    case stars(Int)
 
-    var body: some View {
-        VStack(spacing: 24) {
-            Image(systemName: "rectangle.on.rectangle.angled")
-                .font(.system(size: 56))
-                .foregroundStyle(.blue)
-                .padding(.top, 24)
-
-            Text("Flashcards")
-                .font(.title.bold())
-
-            Text("Choose a time period to review words you've saved.")
-                .font(.callout)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal)
-
-            VStack(spacing: 0) {
-                ForEach(FlashCardPeriod.allCases) { period in
-                    let count = wordsFor(period).count
-                    Button {
-                        selectedPeriod = period
-                    } label: {
-                        HStack {
-                            Image(systemName: selectedPeriod == period ? "checkmark.circle.fill" : "circle")
-                                .foregroundStyle(selectedPeriod == period ? .blue : .secondary)
-
-                            Text(period.rawValue)
-                                .foregroundStyle(.primary)
-
-                            Spacer()
-
-                            Text("\(count) word\(count == 1 ? "" : "s")")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                        .padding(.horizontal)
-                        .padding(.vertical, 12)
-                    }
-                    .buttonStyle(.plain)
-
-                    if period != FlashCardPeriod.allCases.last {
-                        Divider().padding(.leading)
-                    }
-                }
-            }
-            .background(Color(.systemGray6))
-            .clipShape(RoundedRectangle(cornerRadius: 12))
-            .padding(.horizontal)
-
-            let selectedWords = wordsFor(selectedPeriod)
-
-            Button {
-                startSession = true
-            } label: {
-                Text("Start (\(selectedWords.count) cards)")
-                    .frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.large)
-            .disabled(selectedWords.isEmpty)
-            .padding(.horizontal)
-
-            Spacer()
-        }
-        .navigationTitle("Flashcards")
-        .navigationBarTitleDisplayMode(.inline)
-        .navigationDestination(isPresented: $startSession) {
-            FlashCardSessionView(words: wordsFor(selectedPeriod))
+    var id: String {
+        switch self {
+        case .all: "all"
+        case .unrated: "unrated"
+        case .stars(let n): "stars-\(n)"
         }
     }
 
-    private func wordsFor(_ period: FlashCardPeriod) -> [SavedWord] {
-        allWords.filter { $0.dateAdded >= period.startDate }
+    var label: String {
+        switch self {
+        case .all: "All Ratings"
+        case .unrated: "Unrated"
+        case .stars(let n): "\(n) Star\(n == 1 ? "" : "s")"
+        }
+    }
+
+    static var allOptions: [StarFilter] {
+        [.all, .unrated, .stars(1), .stars(2), .stars(3), .stars(4), .stars(5)]
+    }
+
+    func matches(_ word: SavedWord) -> Bool {
+        switch self {
+        case .all: true
+        case .unrated: word.rating == 0
+        case .stars(let n): word.rating == n
+        }
+    }
+}
+
+struct FlashCardPickerView: View {
+    @Query(sort: \SavedWord.dateAdded, order: .reverse) private var allWords: [SavedWord]
+    @State private var selectedPeriod: FlashCardPeriod = .lastWeek
+    @State private var selectedStarFilter: StarFilter = .all
+    @State private var startSession = false
+
+    private var filteredWords: [SavedWord] {
+        allWords
+            .filter { $0.dateAdded >= selectedPeriod.startDate }
+            .filter { selectedStarFilter.matches($0) }
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 20) {
+                Image(systemName: "rectangle.on.rectangle.angled")
+                    .font(.system(size: 56))
+                    .foregroundStyle(Theme.accent)
+                    .padding(.top, 24)
+
+                Text("Flashcards")
+                    .font(.title.bold())
+                    .foregroundStyle(Theme.textPrimary)
+
+                Text("Choose filters to review words you've saved.")
+                    .font(.callout)
+                    .foregroundStyle(Theme.textSecondary)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal)
+
+                // Time period filter
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("Time Period")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(Theme.textSecondary)
+                        .padding(.horizontal)
+                        .padding(.bottom, 6)
+
+                    VStack(spacing: 0) {
+                        ForEach(FlashCardPeriod.allCases) { period in
+                            let count = allWords.filter { $0.dateAdded >= period.startDate }.count
+                            Button {
+                                selectedPeriod = period
+                            } label: {
+                                HStack {
+                                    Image(systemName: selectedPeriod == period ? "checkmark.circle.fill" : "circle")
+                                        .foregroundStyle(selectedPeriod == period ? Theme.accent : Theme.textTertiary)
+
+                                    Text(period.rawValue)
+                                        .foregroundStyle(Theme.textPrimary)
+
+                                    Spacer()
+
+                                    Text("\(count)")
+                                        .font(.caption)
+                                        .foregroundStyle(Theme.textSecondary)
+                                }
+                                .padding(.horizontal)
+                                .padding(.vertical, 10)
+                            }
+                            .buttonStyle(.plain)
+
+                            if period != FlashCardPeriod.allCases.last {
+                                Divider()
+                                    .overlay(Theme.separator)
+                                    .padding(.leading)
+                            }
+                        }
+                    }
+                    .background(Theme.bgCard)
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
+                    .overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.border, lineWidth: 1))
+                }
+                .padding(.horizontal)
+
+                // Star rating filter
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("Star Rating")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(Theme.textSecondary)
+                        .padding(.horizontal)
+                        .padding(.bottom, 6)
+
+                    VStack(spacing: 0) {
+                        ForEach(StarFilter.allOptions) { filter in
+                            let count = allWords
+                                .filter { $0.dateAdded >= selectedPeriod.startDate }
+                                .filter { filter.matches($0) }
+                                .count
+                            Button {
+                                selectedStarFilter = filter
+                            } label: {
+                                HStack {
+                                    Image(systemName: selectedStarFilter == filter ? "checkmark.circle.fill" : "circle")
+                                        .foregroundStyle(selectedStarFilter == filter ? Theme.accent : Theme.textTertiary)
+
+                                    if case .stars(let n) = filter {
+                                        HStack(spacing: 2) {
+                                            ForEach(1...n, id: \.self) { _ in
+                                                Image(systemName: "star.fill")
+                                                    .font(.caption2)
+                                                    .foregroundStyle(Theme.warning)
+                                            }
+                                        }
+                                    } else {
+                                        Text(filter.label)
+                                            .foregroundStyle(Theme.textPrimary)
+                                    }
+
+                                    Spacer()
+
+                                    Text("\(count)")
+                                        .font(.caption)
+                                        .foregroundStyle(Theme.textSecondary)
+                                }
+                                .padding(.horizontal)
+                                .padding(.vertical, 10)
+                            }
+                            .buttonStyle(.plain)
+
+                            if filter.id != StarFilter.allOptions.last?.id {
+                                Divider()
+                                    .overlay(Theme.separator)
+                                    .padding(.leading)
+                            }
+                        }
+                    }
+                    .background(Theme.bgCard)
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
+                    .overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.border, lineWidth: 1))
+                }
+                .padding(.horizontal)
+
+                Button {
+                    startSession = true
+                } label: {
+                    Text("Start (\(filteredWords.count) cards)")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(Theme.accent)
+                .controlSize(.large)
+                .disabled(filteredWords.isEmpty)
+                .padding(.horizontal)
+                .padding(.bottom)
+            }
+        }
+        .background(Theme.bg)
+        .navigationTitle("Flashcards")
+        .navigationBarTitleDisplayMode(.inline)
+        .navigationDestination(isPresented: $startSession) {
+            FlashCardSessionView(words: filteredWords)
+        }
     }
 }
 
@@ -127,6 +236,7 @@ struct FlashCardSessionView: View {
                 cardView
             }
         }
+        .background(Theme.bg)
         .navigationTitle("\(currentIndex + 1) / \(shuffledWords.count)")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
@@ -142,10 +252,10 @@ struct FlashCardSessionView: View {
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
                     Capsule()
-                        .fill(Color(.systemGray5))
+                        .fill(Theme.bgTertiary)
                         .frame(height: 6)
                     Capsule()
-                        .fill(Color.blue)
+                        .fill(Theme.accent)
                         .frame(width: geo.size.width * CGFloat(currentIndex) / CGFloat(max(shuffledWords.count, 1)), height: 6)
                 }
             }
@@ -164,17 +274,19 @@ struct FlashCardSessionView: View {
 
                 Text(word.displayForm)
                     .font(.system(size: 32, weight: .bold))
+                    .foregroundStyle(Theme.textPrimary)
                     .multilineTextAlignment(.center)
 
                 if let label = word.formLabel {
                     Text(label)
                         .font(.caption)
-                        .foregroundStyle(.blue)
+                        .foregroundStyle(Theme.accent)
                         .italic()
                 }
 
                 if isFlipped {
                     Divider()
+                        .overlay(Theme.separator)
                         .padding(.horizontal, 40)
 
                     if let lang = word.targetLang {
@@ -184,13 +296,13 @@ struct FlashCardSessionView: View {
 
                     Text(word.translatedWord)
                         .font(.system(size: 26))
-                        .foregroundStyle(.blue)
+                        .foregroundStyle(Theme.accentLight)
                         .multilineTextAlignment(.center)
 
                     if let context = word.contextSentence, !context.isEmpty {
                         Text(context)
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Theme.textSecondary)
                             .italic()
                             .multilineTextAlignment(.center)
                             .lineLimit(3)
@@ -199,14 +311,15 @@ struct FlashCardSessionView: View {
                 } else {
                     Text("Tap to reveal")
                         .font(.callout)
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(Theme.textTertiary)
                 }
             }
             .padding(32)
             .frame(maxWidth: .infinity)
-            .background(Color(.systemGray6))
+            .background(Theme.bgCard)
             .clipShape(RoundedRectangle(cornerRadius: 20))
-            .shadow(color: .black.opacity(0.08), radius: 10, y: 4)
+            .overlay(RoundedRectangle(cornerRadius: 20).stroke(Theme.border, lineWidth: 1))
+            .shadow(color: Theme.accent.opacity(0.08), radius: 12, y: 4)
             .padding(.horizontal, 24)
             .contentShape(Rectangle())
             .onTapGesture {
@@ -229,7 +342,7 @@ struct FlashCardSessionView: View {
                             Text("Again")
                                 .font(.caption.weight(.medium))
                         }
-                        .foregroundStyle(.red)
+                        .foregroundStyle(Theme.danger)
                         .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.plain)
@@ -243,7 +356,7 @@ struct FlashCardSessionView: View {
                             Text("Got it")
                                 .font(.caption.weight(.medium))
                         }
-                        .foregroundStyle(.green)
+                        .foregroundStyle(Theme.success)
                         .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.plain)
@@ -263,29 +376,30 @@ struct FlashCardSessionView: View {
 
             Image(systemName: "star.circle.fill")
                 .font(.system(size: 64))
-                .foregroundStyle(.yellow)
+                .foregroundStyle(Theme.warning)
 
             Text("Session Complete!")
                 .font(.title.bold())
+                .foregroundStyle(Theme.textPrimary)
 
             VStack(spacing: 12) {
                 HStack(spacing: 32) {
                     VStack {
                         Text("\(knownCount)")
                             .font(.system(size: 36, weight: .bold))
-                            .foregroundStyle(.green)
+                            .foregroundStyle(Theme.success)
                         Text("Got it")
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Theme.textSecondary)
                     }
 
                     VStack {
                         Text("\(unknownCount)")
                             .font(.system(size: 36, weight: .bold))
-                            .foregroundStyle(.red)
+                            .foregroundStyle(Theme.danger)
                         Text("Again")
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Theme.textSecondary)
                     }
                 }
 
@@ -294,17 +408,19 @@ struct FlashCardSessionView: View {
                     let pct = Int(Double(knownCount) / Double(total) * 100)
                     Text("\(pct)% correct")
                         .font(.headline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.textSecondary)
                 }
             }
             .padding()
-            .background(Color(.systemGray6))
+            .background(Theme.bgCard)
             .clipShape(RoundedRectangle(cornerRadius: 16))
+            .overlay(RoundedRectangle(cornerRadius: 16).stroke(Theme.border, lineWidth: 1))
 
             Button("Restart") {
                 restart()
             }
             .buttonStyle(.borderedProminent)
+            .tint(Theme.accent)
             .controlSize(.large)
 
             Spacer()

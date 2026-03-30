@@ -13,6 +13,7 @@ final class SavedWord: Hashable {
     var article: String?
     var isNoun: Bool
     var isVerb: Bool
+    var rating: Int
 
     init(sourceWord: String, translatedWord: String, sourceLanguage: String, targetLanguage: String, contextSentence: String? = nil) {
         self.sourceWord = sourceWord
@@ -23,6 +24,7 @@ final class SavedWord: Hashable {
         self.contextSentence = contextSentence
         self.isNoun = false
         self.isVerb = false
+        self.rating = 0
 
         // Compute base form at creation time
         let lemma = WordFormHelper.dictionaryForm(for: sourceWord, language: sourceLanguage)

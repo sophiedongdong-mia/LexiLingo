@@ -24,14 +24,12 @@ struct TappableGermanTextView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            // Row of tappable words
             FlowLayout(spacing: 2) {
                 ForEach(Array(words.enumerated()), id: \.offset) { index, word in
                     wordChip(index: index, word: word)
                 }
             }
 
-            // Translation panels (completely separate from the flow layout)
             ForEach(Array(highlightedWords.sorted()), id: \.self) { index in
                 if index < words.count {
                     let word = words[index]
@@ -59,17 +57,17 @@ struct TappableGermanTextView: View {
 
         Text(word)
             .font(.body)
-            .foregroundStyle(isHighlighted ? .white : .primary)
+            .foregroundStyle(isHighlighted ? .white : Theme.textPrimary)
             .padding(.vertical, 2)
             .padding(.horizontal, 4)
             .background(
                 RoundedRectangle(cornerRadius: 4)
-                    .fill(isHighlighted ? Color.blue : Color.clear)
+                    .fill(isHighlighted ? Theme.accent : Color.clear)
             )
             .overlay(alignment: .bottom) {
                 Rectangle()
                     .frame(height: 1)
-                    .foregroundStyle(.blue.opacity(0.3))
+                    .foregroundStyle(Theme.accent.opacity(0.3))
                     .offset(y: 1)
             }
             .contentShape(Rectangle())
@@ -92,32 +90,32 @@ struct TappableGermanTextView: View {
         HStack(spacing: 8) {
             Text(displayWord)
                 .font(.caption.bold())
-                .foregroundStyle(.blue)
+                .foregroundStyle(Theme.accentLight)
 
             if translatingIndices.contains(index) {
                 ProgressView()
                     .controlSize(.mini)
+                    .tint(Theme.accent)
                 Spacer()
             } else if let translation = wordTranslations[index] {
                 Text("= \(translation)")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.textSecondary)
                     .italic()
 
                 Spacer()
 
-                // Save button — using onTapGesture for maximum reliability
                 HStack(spacing: 3) {
                     Image(systemName: isSaved ? "checkmark.circle.fill" : "plus.circle.fill")
                     Text(isSaved ? "Saved" : "Save")
                 }
                 .font(.caption.weight(.medium))
-                .foregroundStyle(isSaved ? .green : .white)
+                .foregroundStyle(isSaved ? Theme.success : .white)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 6)
                 .background(
                     Capsule()
-                        .fill(isSaved ? Color.green.opacity(0.15) : Color.orange)
+                        .fill(isSaved ? Theme.success.opacity(0.15) : Theme.accent)
                 )
                 .contentShape(Capsule())
                 .onTapGesture {
@@ -128,8 +126,9 @@ struct TappableGermanTextView: View {
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 6)
-        .background(Color(.systemGray6))
+        .background(Theme.bgCard)
         .clipShape(RoundedRectangle(cornerRadius: 8))
+        .overlay(RoundedRectangle(cornerRadius: 8).stroke(Theme.border, lineWidth: 1))
     }
 
     private func translateWord(index: Int, cleanWord: String) {
@@ -162,9 +161,9 @@ struct TappableGermanTextView: View {
         do {
             try modelContext.save()
             justSavedWords.insert(index)
-            print("[LinguaLens] Saved word: \(cleanWord) = \(translation)")
+            print("[LexiLingo] Saved word: \(cleanWord) = \(translation)")
         } catch {
-            print("[LinguaLens] Failed to save word: \(error)")
+            print("[LexiLingo] Failed to save word: \(error)")
         }
     }
 }

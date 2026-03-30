@@ -5,11 +5,13 @@ import Translation
 struct TextInputView: View {
     @Environment(LanguageSettings.self) private var settings
     @Environment(\.modelContext) private var modelContext
+    @Query private var savedWords: [SavedWord]
     @State private var viewModel = TextTranslationViewModel()
     @State private var showResults = false
     @State private var showSettings = false
     @State private var articleSaved = false
     @State private var showDownloadSheet = false
+    @State private var articleTitle = ""
 
     var body: some View {
         NavigationStack {
@@ -20,13 +22,15 @@ struct TextInputView: View {
                     inputView
                 }
             }
-            .navigationTitle("LinguaLens")
+            .background(Theme.bg)
+            .navigationTitle("LexiLingo")
             .toolbar {
                 if showResults {
                     ToolbarItem(placement: .topBarLeading) {
                         Button("Back") {
                             showResults = false
                         }
+                        .foregroundStyle(Theme.accent)
                     }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
@@ -34,6 +38,7 @@ struct TextInputView: View {
                         showSettings = true
                     } label: {
                         Image(systemName: "gear")
+                            .foregroundStyle(Theme.textSecondary)
                     }
                 }
             }
@@ -84,13 +89,16 @@ struct TextInputView: View {
                 HStack {
                     Text(settings.languagePairLabel)
                         .font(.subheadline.weight(.medium))
+                        .foregroundStyle(Theme.textPrimary)
                     Image(systemName: "chevron.right")
                         .font(.caption)
+                        .foregroundStyle(Theme.textSecondary)
                 }
                 .padding(.horizontal, 12)
                 .padding(.vertical, 8)
-                .background(Color(.systemGray5))
+                .background(Theme.bgTertiary)
                 .clipShape(Capsule())
+                .overlay(Capsule().stroke(Theme.border, lineWidth: 1))
             }
             .buttonStyle(.plain)
             .padding(.top, 8)
@@ -98,10 +106,10 @@ struct TextInputView: View {
             if let available = viewModel.languageAvailable {
                 HStack {
                     Image(systemName: available ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
-                        .foregroundStyle(available ? .green : .orange)
+                        .foregroundStyle(available ? Theme.success : Theme.warning)
                     Text(available ? "\(settings.sourceLanguage.displayName) → \(settings.targetLanguage.displayName) ready" : "Translation unavailable")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.textSecondary)
                     Spacer()
 
                     Button {
@@ -112,46 +120,61 @@ struct TextInputView: View {
                             Text("Download Pack")
                         }
                         .font(.caption)
-                        .foregroundStyle(.blue)
+                        .foregroundStyle(Theme.accent)
                     }
                 }
                 .padding(.horizontal)
             }
 
+            // Article title field
+            TextField("Article title (optional)", text: $articleTitle)
+                .font(.callout)
+                .foregroundStyle(Theme.textPrimary)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+                .background(Theme.bgTertiary)
+                .clipShape(RoundedRectangle(cornerRadius: 8))
+                .overlay(RoundedRectangle(cornerRadius: 8).stroke(Theme.border, lineWidth: 1))
+                .padding(.horizontal)
+
             ZStack(alignment: .topLeading) {
                 TextEditor(text: $viewModel.inputText)
                     .font(.body)
+                    .foregroundStyle(Theme.textPrimary)
                     .scrollContentBackground(.hidden)
                     .padding(4)
 
                 if viewModel.inputText.isEmpty {
                     Text("Paste \(settings.sourceLanguage.displayName) text here...")
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(Theme.textTertiary)
                         .padding(8)
                         .allowsHitTesting(false)
                 }
             }
-            .frame(minHeight: 200)
-            .background(Color(.systemGray6))
+            .frame(minHeight: 180)
+            .background(Theme.bgTertiary)
             .clipShape(RoundedRectangle(cornerRadius: 10))
+            .overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.border, lineWidth: 1))
             .padding(.horizontal)
 
             if let error = viewModel.errorMessage {
                 Text(error)
                     .font(.caption)
-                    .foregroundStyle(.red)
+                    .foregroundStyle(Theme.danger)
                     .padding(.horizontal)
             }
 
             HStack(spacing: 12) {
                 Button {
                     viewModel.inputText = ""
+                    articleTitle = ""
                     articleSaved = false
                 } label: {
                     Text("Clear")
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.bordered)
+                .tint(Theme.textSecondary)
                 .controlSize(.large)
                 .disabled(viewModel.inputText.isEmpty)
 
@@ -162,6 +185,7 @@ struct TextInputView: View {
                 } label: {
                     if viewModel.isTranslating {
                         ProgressView()
+                            .tint(Theme.textPrimary)
                             .frame(maxWidth: .infinity)
                     } else {
                         Text("Translate")
@@ -169,6 +193,7 @@ struct TextInputView: View {
                     }
                 }
                 .buttonStyle(.borderedProminent)
+                .tint(Theme.accent)
                 .controlSize(.large)
                 .disabled(viewModel.inputText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || viewModel.isTranslating)
             }
@@ -189,11 +214,18 @@ struct TextInputView: View {
         let sourceText = pairs.map(\.source).joined(separator: "\n")
         let translatedText = pairs.map(\.translated).joined(separator: "\n")
 
+        let allTextLower = sourceText.lowercased()
+        let highlighted = savedWords
+            .filter { allTextLower.contains($0.sourceWord.lowercased()) }
+            .map(\.sourceWord)
+
         let article = SavedArticle(
             sourceText: sourceText,
             translatedText: translatedText,
             sourceLanguage: settings.sourceLanguage.rawValue,
-            targetLanguage: settings.targetLanguage.rawValue
+            targetLanguage: settings.targetLanguage.rawValue,
+            title: articleTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : articleTitle.trimmingCharacters(in: .whitespacesAndNewlines),
+            highlightedWords: highlighted
         )
         modelContext.insert(article)
         do {
@@ -205,8 +237,6 @@ struct TextInputView: View {
     }
 }
 
-// Separate view so it gets its own .translationTask — the system will
-// show the language-pack download dialog if the pack isn't installed yet.
 struct LanguageDownloadView: View {
     let source: Locale.Language
     let target: Locale.Language
@@ -224,49 +254,50 @@ struct LanguageDownloadView: View {
                 Spacer()
                 Button { dismiss() } label: {
                     Image(systemName: "xmark.circle.fill")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.textSecondary)
                         .font(.title3)
                 }
             }
 
             Image(systemName: "arrow.down.circle")
                 .font(.system(size: 48))
-                .foregroundStyle(.blue)
+                .foregroundStyle(Theme.accent)
 
             Text("\(sourceLabel) → \(targetLabel)")
                 .font(.title3.weight(.semibold))
+                .foregroundStyle(Theme.textPrimary)
 
             if isDone {
                 Label(status, systemImage: "checkmark.circle.fill")
-                    .foregroundStyle(.green)
+                    .foregroundStyle(Theme.success)
             } else {
                 HStack {
                     ProgressView()
                         .controlSize(.small)
+                        .tint(Theme.accent)
                     Text(status)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.textSecondary)
                 }
             }
 
             if isDone {
                 Button("Done") { dismiss() }
                     .buttonStyle(.borderedProminent)
+                    .tint(Theme.accent)
             }
 
             Spacer()
         }
         .padding()
+        .background(Theme.bg)
         .presentationDetents([.fraction(0.4)])
         .onAppear {
             config = .init(source: source, target: target)
         }
         .translationTask(config) { session in
-            // Attempting a translation triggers the system download dialog
-            // if the language pack is not installed.
             status = "Downloading language pack..."
             do {
                 let response = try await session.translate("hello")
-                // If we get here, the pack is installed (or was just downloaded)
                 status = "Language pack ready! (\(response.targetText))"
             } catch {
                 status = "Download may have been cancelled or failed."

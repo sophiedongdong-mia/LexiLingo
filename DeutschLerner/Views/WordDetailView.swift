@@ -28,6 +28,7 @@ struct WordDetailView: View {
                         }
                         Text(word.sourceWord)
                             .font(.largeTitle.bold())
+                            .foregroundStyle(Theme.textPrimary)
                     }
 
                     HStack {
@@ -37,28 +38,40 @@ struct WordDetailView: View {
                         }
                         Text(word.translatedWord)
                             .font(.title3)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Theme.textSecondary)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding()
-                .background(Color(.systemGray6))
+                .background(Theme.bgCard)
                 .clipShape(RoundedRectangle(cornerRadius: 12))
+                .overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.border, lineWidth: 1))
+
+                // Rating
+                VStack(alignment: .leading, spacing: 8) {
+                    Label("Rating", systemImage: "star")
+                        .font(.headline)
+                        .foregroundStyle(Theme.textPrimary)
+
+                    StarRatingView(rating: Bindable(word).rating, size: 28)
+                }
 
                 // Context sentence
                 if let context = word.contextSentence, !context.isEmpty {
                     VStack(alignment: .leading, spacing: 8) {
                         Label("Source Sentence", systemImage: "quote.opening")
                             .font(.headline)
+                            .foregroundStyle(Theme.textPrimary)
 
                         Text(context)
                             .font(.body)
                             .italic()
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Theme.textSecondary)
                             .padding()
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(Color(.systemGray6))
+                            .background(Theme.bgCard)
                             .clipShape(RoundedRectangle(cornerRadius: 8))
+                            .overlay(RoundedRectangle(cornerRadius: 8).stroke(Theme.border, lineWidth: 1))
                     }
                 }
 
@@ -66,27 +79,28 @@ struct WordDetailView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     Label("Date Added", systemImage: "calendar")
                         .font(.headline)
+                        .foregroundStyle(Theme.textPrimary)
 
                     Text(word.dateAdded, format: .dateTime.day().month(.wide).year().hour().minute())
                         .font(.body)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.textSecondary)
                 }
 
                 // Dictionary section
                 VStack(alignment: .leading, spacing: 8) {
                     Label("Dictionary Lookup", systemImage: "text.book.closed")
                         .font(.headline)
+                        .foregroundStyle(Theme.textPrimary)
 
-                    // Show recommended badge
                     if let src = word.sourceLang, let tgt = word.targetLang {
                         let recommended = DictionarySource.recommended(from: src, to: tgt)
                         HStack {
                             Image(systemName: "star.fill")
-                                .foregroundStyle(.yellow)
+                                .foregroundStyle(Theme.warning)
                                 .font(.caption2)
                             Text("Recommended: \(recommended.rawValue)")
                                 .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(Theme.textSecondary)
                         }
                     }
 
@@ -102,11 +116,17 @@ struct WordDetailView: View {
                                         .padding(.vertical, 6)
                                         .background(
                                             selectedDictionary == dict
-                                                ? Color.blue
-                                                : Color(.systemGray5)
+                                                ? Theme.accent
+                                                : Theme.bgTertiary
                                         )
-                                        .foregroundStyle(selectedDictionary == dict ? .white : .primary)
+                                        .foregroundStyle(selectedDictionary == dict ? .white : Theme.textPrimary)
                                         .clipShape(Capsule())
+                                        .overlay(
+                                            Capsule().stroke(
+                                                selectedDictionary == dict ? Theme.accent : Theme.border,
+                                                lineWidth: 1
+                                            )
+                                        )
                                 }
                                 .buttonStyle(.plain)
                             }
@@ -121,22 +141,22 @@ struct WordDetailView: View {
                             .clipShape(RoundedRectangle(cornerRadius: 10))
                             .overlay(
                                 RoundedRectangle(cornerRadius: 10)
-                                    .stroke(.quaternary, lineWidth: 1)
+                                    .stroke(Theme.border, lineWidth: 1)
                             )
                     } else {
                         Text("Dictionary not available for this language pair")
                             .font(.callout)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Theme.textSecondary)
                             .padding()
                     }
                 }
             }
             .padding()
         }
+        .background(Theme.bg)
         .navigationTitle("Word Detail")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
-            // Auto-select the best dictionary for this word's language pair
             if let src = word.sourceLang, let tgt = word.targetLang {
                 selectedDictionary = DictionarySource.recommended(from: src, to: tgt)
             } else {
