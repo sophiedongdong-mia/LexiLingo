@@ -8,22 +8,29 @@ struct DeutschLernerApp: App {
 
     init() {
         let schema = Schema([SavedWord.self, SavedArticle.self])
-        let config = ModelConfiguration("LinguaLens", isStoredInMemoryOnly: false)
 
         do {
-            modelContainer = try ModelContainer(for: schema, configurations: [config])
+            modelContainer = try ModelContainer(for: schema)
         } catch {
-            // Schema changed — delete old store and retry
-            print("ModelContainer failed: \(error). Recreating store...")
-            let url = config.url
+            print("ModelContainer failed: \(error). Deleting old store...")
+
+            // Find and delete ALL SwiftData stores in Application Support
             let fileManager = FileManager.default
-            // Remove all SQLite files
-            for suffix in ["", "-shm", "-wal"] {
-                let fileURL = URL(fileURLWithPath: url.path() + suffix)
-                try? fileManager.removeItem(at: fileURL)
+            if let appSupport = fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first {
+                let candidates = [
+                    appSupport.appendingPathComponent("default.store"),
+                    appSupport.appendingPathComponent("LinguaLens.store"),
+                ]
+                for base in candidates {
+                    for suffix in ["", "-shm", "-wal"] {
+                        let fileURL = URL(fileURLWithPath: base.path() + suffix)
+                        try? fileManager.removeItem(at: fileURL)
+                    }
+                }
             }
+
             do {
-                modelContainer = try ModelContainer(for: schema, configurations: [config])
+                modelContainer = try ModelContainer(for: schema)
             } catch {
                 fatalError("Could not create ModelContainer after reset: \(error)")
             }
