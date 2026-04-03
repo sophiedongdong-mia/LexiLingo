@@ -2,8 +2,9 @@ import SwiftUI
 import SwiftData
 
 @main
-struct LexiLingoApp: App {
+struct VocabLensApp: App {
     @State private var languageSettings = LanguageSettings()
+    @State private var storeManager = StoreManager()
     let modelContainer: ModelContainer
 
     init() {
@@ -84,6 +85,7 @@ struct LexiLingoApp: App {
             }
             .tint(Theme.accent)
             .environment(languageSettings)
+            .environment(storeManager)
             .preferredColorScheme(languageSettings.selectedTheme.colorScheme)
             .task {
                 // Re-sync scheduled notifications on launch

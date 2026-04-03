@@ -7,10 +7,12 @@ struct TappableGermanTextView: View {
     let sentenceTranslation: String
 
     @Environment(LanguageSettings.self) private var settings
+    @Environment(StoreManager.self) private var storeManager
     @Environment(\.modelContext) private var modelContext
     @Query private var savedWords: [SavedWord]
 
     @State private var highlightedWords: Set<Int> = []
+    @State private var showUpgrade = false
     @State private var wordTranslations: [Int: String] = [:]
     @State private var translatingIndices: Set<Int> = []
     @State private var translationConfig: TranslationSession.Configuration?
@@ -120,7 +122,11 @@ struct TappableGermanTextView: View {
                 .contentShape(Capsule())
                 .onTapGesture {
                     guard !isSaved else { return }
-                    doSaveWord(index: index, cleanWord: cleanWord, translation: translation)
+                    if !storeManager.isPro && savedWords.count >= ProConstants.freeSavedWordsMax {
+                        showUpgrade = true
+                    } else {
+                        doSaveWord(index: index, cleanWord: cleanWord, translation: translation)
+                    }
                 }
             }
         }
@@ -129,6 +135,10 @@ struct TappableGermanTextView: View {
         .background(Theme.bgCard)
         .clipShape(RoundedRectangle(cornerRadius: 8))
         .overlay(RoundedRectangle(cornerRadius: 8).stroke(Theme.border, lineWidth: 1))
+        .sheet(isPresented: $showUpgrade) {
+            UpgradePromptView(feature: "You've reached \(ProConstants.freeSavedWordsMax) saved words. Upgrade for unlimited vocabulary.")
+                .presentationDetents([.large])
+        }
     }
 
     private func translateWord(index: Int, cleanWord: String) {
@@ -161,9 +171,9 @@ struct TappableGermanTextView: View {
         do {
             try modelContext.save()
             justSavedWords.insert(index)
-            print("[LexiLingo] Saved word: \(cleanWord) = \(translation)")
+            print("[VocabLens] Saved word: \(cleanWord) = \(translation)")
         } catch {
-            print("[LexiLingo] Failed to save word: \(error)")
+            print("[VocabLens] Failed to save word: \(error)")
         }
     }
 }

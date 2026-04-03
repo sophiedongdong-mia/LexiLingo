@@ -4,6 +4,7 @@ import Translation
 
 struct TextInputView: View {
     @Environment(LanguageSettings.self) private var settings
+    @Environment(StoreManager.self) private var storeManager
     @Environment(\.modelContext) private var modelContext
     @Query private var savedWords: [SavedWord]
     @State private var viewModel = TextTranslationViewModel()
@@ -11,7 +12,9 @@ struct TextInputView: View {
     @State private var showSettings = false
     @State private var articleSaved = false
     @State private var showDownloadSheet = false
+    @State private var showUpgrade = false
     @State private var articleTitle = ""
+    private let tracker = TranslationTracker()
 
     var body: some View {
         NavigationStack {
@@ -23,7 +26,7 @@ struct TextInputView: View {
                 }
             }
             .background(Theme.bg)
-            .navigationTitle("LexiLingo")
+            .navigationTitle("VocabLens")
             .toolbar {
                 if showResults {
                     ToolbarItem(placement: .topBarLeading) {
@@ -179,9 +182,14 @@ struct TextInputView: View {
                 .disabled(viewModel.inputText.isEmpty)
 
                 Button {
-                    articleSaved = false
-                    viewModel.startTranslation(settings: settings)
-                    showResults = true
+                    if tracker.canTranslate(isPro: storeManager.isPro) {
+                        articleSaved = false
+                        tracker.incrementCount()
+                        viewModel.startTranslation(settings: settings)
+                        showResults = true
+                    } else {
+                        showUpgrade = true
+                    }
                 } label: {
                     if viewModel.isTranslating {
                         ProgressView()
@@ -198,7 +206,20 @@ struct TextInputView: View {
                 .disabled(viewModel.inputText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || viewModel.isTranslating)
             }
             .padding(.horizontal)
-            .padding(.bottom)
+
+            if !storeManager.isPro {
+                let remaining = tracker.remainingToday(isPro: false)
+                Text("\(remaining) of \(ProConstants.freeTranslationsPerDay) free translations remaining today")
+                    .font(.caption)
+                    .foregroundStyle(remaining > 0 ? Theme.textTertiary : Theme.danger)
+                    .padding(.horizontal)
+            }
+
+            Spacer().frame(height: 16)
+        }
+        .sheet(isPresented: $showUpgrade) {
+            UpgradePromptView(feature: "You've used all 3 free translations today. Upgrade for unlimited translations.")
+                .presentationDetents([.large])
         }
     }
 

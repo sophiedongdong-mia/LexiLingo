@@ -375,7 +375,7 @@ struct WordListView: View {
             }
             try? modelContext.save()
         } catch {
-            print("[LexiLingo] Article lookup failed: \(error)")
+            print("[VocabLens] Article lookup failed: \(error)")
         }
     }
 }

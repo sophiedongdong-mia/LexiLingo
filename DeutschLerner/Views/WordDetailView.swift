@@ -6,14 +6,20 @@ struct WordDetailView: View {
     let word: SavedWord
 
     @Environment(LanguageSettings.self) private var settings
+    @Environment(StoreManager.self) private var storeManager
 
     @State private var selectedDictionary: DictionarySource = .dictCC
+    @State private var showUpgrade = false
 
     private var availableDictionaries: [DictionarySource] {
         guard let src = word.sourceLang, let tgt = word.targetLang else {
             return DictionarySource.allCases
         }
-        return DictionarySource.allCases.filter { $0.supports(from: src, to: tgt) }
+        let all = DictionarySource.allCases.filter { $0.supports(from: src, to: tgt) }
+        if storeManager.isPro { return all }
+        // Free: only Wiktionary + recommended
+        let recommended = DictionarySource.recommended(from: src, to: tgt)
+        return all.filter { $0 == .wiktionary || $0 == recommended }
     }
 
     var body: some View {
@@ -53,7 +59,21 @@ struct WordDetailView: View {
                         .font(.headline)
                         .foregroundStyle(Theme.textPrimary)
 
-                    StarRatingView(rating: Bindable(word).rating, size: 28)
+                    if storeManager.isPro {
+                        StarRatingView(rating: Bindable(word).rating, size: 28)
+                    } else {
+                        Button {
+                            showUpgrade = true
+                        } label: {
+                            HStack(spacing: 6) {
+                                Image(systemName: "lock.fill")
+                                    .font(.caption)
+                                Text("Upgrade to rate words")
+                                    .font(.callout)
+                            }
+                            .foregroundStyle(Theme.textTertiary)
+                        }
+                    }
                 }
 
                 // Context sentence
@@ -156,6 +176,10 @@ struct WordDetailView: View {
         .background(Theme.bg)
         .navigationTitle("Word Detail")
         .navigationBarTitleDisplayMode(.inline)
+        .sheet(isPresented: $showUpgrade) {
+            UpgradePromptView(feature: "Unlock star ratings, all 8 dictionaries, and more.")
+                .presentationDetents([.large])
+        }
         .onAppear {
             if let src = word.sourceLang, let tgt = word.targetLang {
                 selectedDictionary = DictionarySource.recommended(from: src, to: tgt)

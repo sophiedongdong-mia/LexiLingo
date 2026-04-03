@@ -3,9 +3,11 @@ import UserNotifications
 
 struct LanguageSettingsView: View {
     @Environment(LanguageSettings.self) private var settings
+    @Environment(StoreManager.self) private var storeManager
     @Environment(\.dismiss) private var dismiss
     @State private var notificationStatus: UNAuthorizationStatus?
     @State private var showPermissionDeniedAlert = false
+    @State private var showUpgrade = false
 
     var body: some View {
         @Bindable var settings = settings
@@ -76,40 +78,92 @@ struct LanguageSettingsView: View {
                     }
                 }
 
+                // Upgrade to Pro
+                if !storeManager.isPro {
+                    Section {
+                        Button {
+                            showUpgrade = true
+                        } label: {
+                            HStack(spacing: 12) {
+                                Image(systemName: "crown.fill")
+                                    .font(.title2)
+                                    .foregroundStyle(Theme.warning)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("Upgrade to Pro")
+                                        .font(.headline)
+                                        .foregroundStyle(Theme.textPrimary)
+                                    Text("Unlock all features")
+                                        .font(.caption)
+                                        .foregroundStyle(Theme.textSecondary)
+                                }
+                                Spacer()
+                                Image(systemName: "chevron.right")
+                                    .foregroundStyle(Theme.textTertiary)
+                            }
+                            .padding(.vertical, 4)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+
                 // Appearance
                 Section("Appearance") {
-                    Picker("Theme", selection: $settings.selectedTheme) {
-                        ForEach(AppTheme.allCases) { theme in
-                            HStack(spacing: 8) {
-                                ThemeSwatch(theme: theme)
-                                Text(theme.rawValue)
-                            }
-                            .tag(theme)
-                        }
-                    }
-                    .pickerStyle(.navigationLink)
-
-                    HStack(spacing: 12) {
-                        ForEach(AppTheme.allCases) { theme in
-                            Button {
-                                settings.selectedTheme = theme
-                            } label: {
-                                VStack(spacing: 6) {
-                                    ThemePreview(theme: theme)
+                    if storeManager.isPro {
+                        Picker("Theme", selection: $settings.selectedTheme) {
+                            ForEach(AppTheme.allCases) { theme in
+                                HStack(spacing: 8) {
+                                    ThemeSwatch(theme: theme)
                                     Text(theme.rawValue)
-                                        .font(.caption.weight(.medium))
-                                        .foregroundStyle(settings.selectedTheme == theme ? Theme.accent : Theme.textSecondary)
                                 }
+                                .tag(theme)
                             }
-                            .buttonStyle(.plain)
                         }
+                        .pickerStyle(.navigationLink)
+
+                        HStack(spacing: 12) {
+                            ForEach(AppTheme.allCases) { theme in
+                                Button {
+                                    settings.selectedTheme = theme
+                                } label: {
+                                    VStack(spacing: 6) {
+                                        ThemePreview(theme: theme)
+                                        Text(theme.rawValue)
+                                            .font(.caption.weight(.medium))
+                                            .foregroundStyle(settings.selectedTheme == theme ? Theme.accent : Theme.textSecondary)
+                                    }
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                        .padding(.vertical, 4)
+                    } else {
+                        HStack(spacing: 12) {
+                            VStack(spacing: 6) {
+                                ThemePreview(theme: .purple)
+                                Text("Purple")
+                                    .font(.caption.weight(.medium))
+                                    .foregroundStyle(Theme.accent)
+                            }
+                            VStack(spacing: 6) {
+                                ZStack {
+                                    ThemePreview(theme: .ivory)
+                                    Image(systemName: "lock.fill")
+                                        .foregroundStyle(Theme.textTertiary)
+                                }
+                                Text("Ivory")
+                                    .font(.caption.weight(.medium))
+                                    .foregroundStyle(Theme.textTertiary)
+                            }
+                            .onTapGesture { showUpgrade = true }
+                        }
+                        .padding(.vertical, 4)
                     }
-                    .padding(.vertical, 4)
                 }
 
                 // Reminders
                 Section {
-                    Toggle("Enable Reminders", isOn: $settings.remindersEnabled)
+                    if storeManager.isPro {
+                        Toggle("Enable Reminders", isOn: $settings.remindersEnabled)
                         .tint(Theme.accent)
                         .onChange(of: settings.remindersEnabled) { _, enabled in
                             if enabled {
@@ -171,6 +225,19 @@ struct LanguageSettingsView: View {
                             }
                         }
                     }
+                    } else {
+                        Button {
+                            showUpgrade = true
+                        } label: {
+                            HStack(spacing: 8) {
+                                Image(systemName: "lock.fill")
+                                    .foregroundStyle(Theme.textTertiary)
+                                Text("Reminders are a Pro feature")
+                                    .font(.callout)
+                                    .foregroundStyle(Theme.textSecondary)
+                            }
+                        }
+                    }
                 } header: {
                     Text("Flashcard Reminders")
                 }
@@ -178,7 +245,7 @@ struct LanguageSettingsView: View {
                 // Feedback
                 Section("Feedback & Support") {
                     Button {
-                        let subject = "LexiLingo Feedback"
+                        let subject = "VocabLens Feedback"
                             .addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
                         let body = "\n\n---\nApp Version: 1.1.1\nTheme: \(settings.selectedTheme.rawValue)"
                             .addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
@@ -191,7 +258,7 @@ struct LanguageSettingsView: View {
                     }
 
                     Button {
-                        let subject = "LexiLingo Bug Report"
+                        let subject = "VocabLens Bug Report"
                             .addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
                         let body = "Please describe the bug:\n\n\nSteps to reproduce:\n1. \n2. \n3. \n\n---\nApp Version: 1.1.1\nTheme: \(settings.selectedTheme.rawValue)"
                             .addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
@@ -234,6 +301,10 @@ struct LanguageSettingsView: View {
                 Button("Cancel", role: .cancel) {}
             } message: {
                 Text("Please enable notifications in Settings to receive flashcard reminders.")
+            }
+            .sheet(isPresented: $showUpgrade) {
+                UpgradePromptView()
+                    .presentationDetents([.large])
             }
         }
     }

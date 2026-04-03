@@ -64,6 +64,7 @@ enum StarFilter: Identifiable, Hashable {
 
 struct FlashCardPickerView: View {
     @Query(sort: \SavedWord.dateAdded, order: .reverse) private var allWords: [SavedWord]
+    @Environment(StoreManager.self) private var storeManager
     @State private var selectedPeriod: FlashCardPeriod = .lastWeek
     @State private var selectedStarFilter: StarFilter = .all
     @State private var startSession = false
@@ -72,6 +73,13 @@ struct FlashCardPickerView: View {
         allWords
             .filter { $0.dateAdded >= selectedPeriod.startDate }
             .filter { selectedStarFilter.matches($0) }
+    }
+
+    private var sessionWords: [SavedWord] {
+        if storeManager.isPro {
+            return filteredWords
+        }
+        return Array(filteredWords.prefix(ProConstants.freeFlashcardsPerSession))
     }
 
     var body: some View {
@@ -198,22 +206,31 @@ struct FlashCardPickerView: View {
                 Button {
                     startSession = true
                 } label: {
-                    Text("Start (\(filteredWords.count) cards)")
+                    Text("Start (\(sessionWords.count) cards)")
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(Theme.accent)
                 .controlSize(.large)
-                .disabled(filteredWords.isEmpty)
+                .disabled(sessionWords.isEmpty)
                 .padding(.horizontal)
-                .padding(.bottom)
+
+                if !storeManager.isPro && filteredWords.count > ProConstants.freeFlashcardsPerSession {
+                    Text("Free: \(ProConstants.freeFlashcardsPerSession) cards per session (\(filteredWords.count) available with Pro)")
+                        .font(.caption)
+                        .foregroundStyle(Theme.textTertiary)
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal)
+                }
+
+                Spacer().frame(height: 16)
             }
         }
         .background(Theme.bg)
         .navigationTitle("Flashcards")
         .navigationBarTitleDisplayMode(.inline)
         .navigationDestination(isPresented: $startSession) {
-            FlashCardSessionView(words: filteredWords)
+            FlashCardSessionView(words: sessionWords)
         }
     }
 }
