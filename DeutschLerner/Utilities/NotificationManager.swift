@@ -12,7 +12,7 @@ final class NotificationManager {
         do {
             return try await center.requestAuthorization(options: [.alert, .sound, .badge])
         } catch {
-            print("[VocabLens] Notification permission error: \(error)")
+            print("[FlipLex] Notification permission error: \(error)")
             return false
         }
     }
@@ -33,7 +33,7 @@ final class NotificationManager {
         let timeComponents = calendar.dateComponents([.hour, .minute], from: time)
 
         let content = UNMutableNotificationContent()
-        content.title = "VocabLens"
+        content.title = "FlipLex"
         content.body = "Time to review your flashcards!"
         content.sound = .default
 

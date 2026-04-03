@@ -245,7 +245,7 @@ struct LanguageSettingsView: View {
                 // Feedback
                 Section("Feedback & Support") {
                     Button {
-                        let subject = "VocabLens Feedback"
+                        let subject = "FlipLex Feedback"
                             .addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
                         let body = "\n\n---\nApp Version: 1.1.1\nTheme: \(settings.selectedTheme.rawValue)"
                             .addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
@@ -258,7 +258,7 @@ struct LanguageSettingsView: View {
                     }
 
                     Button {
-                        let subject = "VocabLens Bug Report"
+                        let subject = "FlipLex Bug Report"
                             .addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
                         let body = "Please describe the bug:\n\n\nSteps to reproduce:\n1. \n2. \n3. \n\n---\nApp Version: 1.1.1\nTheme: \(settings.selectedTheme.rawValue)"
                             .addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""

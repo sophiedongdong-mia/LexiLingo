@@ -26,7 +26,7 @@ struct TextInputView: View {
                 }
             }
             .background(Theme.bg)
-            .navigationTitle("VocabLens")
+            .navigationTitle("FlipLex")
             .toolbar {
                 if showResults {
                     ToolbarItem(placement: .topBarLeading) {

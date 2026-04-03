@@ -171,9 +171,9 @@ struct TappableGermanTextView: View {
         do {
             try modelContext.save()
             justSavedWords.insert(index)
-            print("[VocabLens] Saved word: \(cleanWord) = \(translation)")
+            print("[FlipLex] Saved word: \(cleanWord) = \(translation)")
         } catch {
-            print("[VocabLens] Failed to save word: \(error)")
+            print("[FlipLex] Failed to save word: \(error)")
         }
     }
 }

@@ -406,7 +406,7 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.1.1;
-				INFOPLIST_KEY_CFBundleDisplayName = VocabLens;
+				INFOPLIST_KEY_CFBundleDisplayName = FlipLex;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				PRODUCT_BUNDLE_IDENTIFIER = com.jundong.lingualens;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -434,7 +434,7 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.1.1;
-				INFOPLIST_KEY_CFBundleDisplayName = VocabLens;
+				INFOPLIST_KEY_CFBundleDisplayName = FlipLex;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				PRODUCT_BUNDLE_IDENTIFIER = com.jundong.lingualens;
 				PRODUCT_NAME = "$(TARGET_NAME)";

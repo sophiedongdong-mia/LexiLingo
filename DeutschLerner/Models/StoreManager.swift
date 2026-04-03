@@ -27,7 +27,7 @@ final class StoreManager {
             let products = try await Product.products(for: [Self.productID])
             proProduct = products.first
         } catch {
-            print("[VocabLens] Failed to load products: \(error)")
+            print("[FlipLex] Failed to load products: \(error)")
         }
     }
 
@@ -104,7 +104,7 @@ final class StoreManager {
                     }
                     await transaction.finish()
                 } catch {
-                    print("[VocabLens] Transaction verification failed: \(error)")
+                    print("[FlipLex] Transaction verification failed: \(error)")
                 }
             }
         }

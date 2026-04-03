@@ -1,7 +1,7 @@
 # App Store Listing
 
 ## App Name
-VocabLens - Language Learner
+FlipLex - Language Learner
 
 ## Subtitle (30 chars max)
 Read, Translate & Learn Words
@@ -13,7 +13,7 @@ Learn German, Chinese, French, and 12 more languages by reading real texts. Save
 
 Turn any text into a language lesson.
 
-Paste an article, a paragraph from a news, podcast transcript, or a message from a friend — VocabLens translates it sentence by sentence and lets you tap any word to save it to your personal vocabulary. No accounts, no subscriptions, no data leaving your device.
+Paste an article, a paragraph from a news, podcast transcript, or a message from a friend — FlipLex translates it sentence by sentence and lets you tap any word to save it to your personal vocabulary. No accounts, no subscriptions, no data leaving your device.
 
 TRANSLATE & READ
 Paste text in any of 15 supported languages and get instant, sentence-aligned translations powered by Apple's on-device translation. Tap any word to see what it means and save it with one tap.
@@ -28,7 +28,7 @@ SEARCH, SORT & FILTER
 Find any word instantly with search. Sort alphabetically, by date, or by rating. Filter by star level or word type (nouns, verbs, other). Your word list grows with you.
 
 8 BUILT-IN DICTIONARIES
-Look up any saved word in dict.cc, LEO.org, PONS, Reverso, Linguee, Bab.la, WordReference, or Wiktionary — all embedded in the app. VocabLens auto-recommends the best dictionary for your language pair.
+Look up any saved word in dict.cc, LEO.org, PONS, Reverso, Linguee, Bab.la, WordReference, or Wiktionary — all embedded in the app. FlipLex auto-recommends the best dictionary for your language pair.
 
 SAVED ARTICLES
 Every translation is automatically saved as an article. Browse, search, and revisit them anytime. Saved words are highlighted in both the source and translated text so you can see your progress.

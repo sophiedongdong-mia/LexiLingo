@@ -1,4 +1,4 @@
-# VocabLens
+# FlipLex
 
 A powerful iOS language learning app built with SwiftUI, designed to help you learn German and other languages through reading, translating, and vocabulary building.
 

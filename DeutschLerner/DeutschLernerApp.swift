@@ -2,7 +2,7 @@ import SwiftUI
 import SwiftData
 
 @main
-struct VocabLensApp: App {
+struct FlipLexApp: App {
     @State private var languageSettings = LanguageSettings()
     @State private var storeManager = StoreManager()
     let modelContainer: ModelContainer
